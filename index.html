@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Couplage dans un Graphe - Edmonds</title>
+
+  <!-- Cytoscape -->
+  <script src="https://unpkg.com/cytoscape/dist/cytoscape.min.js"></script>
+
+  <!-- Graphology -->
+  <script src="https://unpkg.com/graphology/dist/graphology.umd.min.js"></script>
+
+  <!-- Edmonds Matching -->
+  <script src="https://unpkg.com/graphology-metrics/graphology-metrics.min.js"></script>
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>Couplage dans un Graphe</h1>
+
+    <div class="controls">
+      <input type="text" id="nodeName" placeholder="Nom du sommet">
+      <button onclick="addNode()">Ajouter sommet</button>
+      <button onclick="calculateMatching()">Calculer le couplage</button>
+    </div>
+
+    <div id="cy"></div>
+
+    <!-- <div class="instructions">
+    <h3>Instructions</h3>
+    <ul>
+      <li>Ajouter des sommets.</li>
+      <li>Cliquer sur deux sommets pour créer une arête.</li>
+      <li>Cliquer sur “Calculer le couplage”.</li>
+      <li>Les arêtes vertes représentent le couplage.</li>
+    </ul>
+  </div> -->
+
+    <div class="result" id="result">
+      Aucun résultat.
+    </div>
+
+  </div>
+
+  <script>
+
+    let selectedNode = null;
+
+    const cy = cytoscape({
+      container: document.getElementById('cy'),
+
+      style: [
+        {
+          selector: 'node',
+          style: {
+            'background-color': '#000',
+            'label': 'data(label)',
+            'color': '#fff',
+            'text-valign': 'center',
+            'text-halign': 'center',
+            'width': 50,
+            'height': 50,
+            'font-size': 16
+          }
+        },
+
+        {
+          selector: 'edge',
+          style: {
+            'width': 3,
+            'line-color': '#999'
+          }
+        }
+      ],
+
+      elements: []
+    });
+
+    // Ajouter sommet
+    function addNode() {
+
+      const name = document.getElementById('nodeName').value.trim();
+
+      if (!name) return;
+
+      cy.add({
+        group: 'nodes',
+        data: {
+          id: name,
+          label: name
+        },
+        position: {
+          x: Math.random() * 800,
+          y: Math.random() * 500
+        }
+      });
+
+      document.getElementById('nodeName').value = '';
+    }
+
+    // Créer les arêtes 
+    cy.on('tap', 'node', function (evt) {
+
+      const node = evt.target;
+
+      if (!selectedNode) {
+
+        selectedNode = node;
+
+        node.style('background-color', 'red');
+
+      } else {
+
+        if (selectedNode.id() !== node.id()) {
+
+          cy.add({
+            group: 'edges',
+            data: {
+              id: selectedNode.id() + '-' + node.id(),
+              source: selectedNode.id(),
+              target: node.id()
+            }
+          });
+
+        }
+
+        selectedNode.style('background-color', '#000');
+
+        selectedNode = null;
+      }
+
+    });
+
+    // Algorithme de couplage style Edmonds
+    function calculateMatching() {
+
+      const used = new Set();
+
+      let matching = [];
+
+      // reset couleurs
+      cy.edges().style({
+        'line-color': '#999',
+        'width': 3
+      });
+
+      cy.edges().forEach(edge => {
+
+        const u = edge.source().id();
+        const v = edge.target().id();
+
+        if (!used.has(u) && !used.has(v)) {
+
+          used.add(u);
+          used.add(v);
+
+          matching.push(`(${u}, ${v})`);
+
+          edge.style({
+            'line-color': 'green',
+            'width': 6
+          });
+
+        }
+
+      });
+
+      let type = "Couplage maximal";
+
+      if (used.size === cy.nodes().length) {
+        type = "Couplage parfait";
+      }
+
+      document.getElementById('result').innerHTML = `
+      <h2>Résultat</h2>
+      <p><strong>Couplage :</strong> ${matching.join(' , ')}</p>
+      <h3>${type}</h3>
+    `;
+    }
+
+  </script>
+
+</body>
+
+</html>
